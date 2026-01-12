@@ -32,6 +32,24 @@ export default function ContentTab({ locale }: { locale: string }) {
     updateConfig({ stats: updatedStats });
   };
 
+  const addStat = () => {
+    const newId = Date.now().toString();
+    const newStat = {
+      id: newId,
+      value: '0',
+      icon: '📊',
+      label: { en: 'New Statistic', ar: 'إحصائية جديدة' },
+    };
+    updateConfig({ stats: [...config.stats, newStat] });
+  };
+
+  const deleteStat = (id: string) => {
+    if (confirm(locale === 'ar' ? 'هل أنت متأكد من حذف هذه الإحصائية؟' : 'Are you sure you want to delete this statistic?')) {
+      const updatedStats = config.stats.filter((s) => s.id !== id);
+      updateConfig({ stats: updatedStats });
+    }
+  };
+
   const addFeature = () => {
     const newId = Date.now().toString();
     const newFeature = {
@@ -153,12 +171,42 @@ export default function ContentTab({ locale }: { locale: string }) {
 
       {/* Statistics */}
       <div className="border-b pb-6">
-        <h4 className="text-lg font-bold text-gray-900 mb-4">
-          {locale === 'ar' ? 'الإحصائيات' : 'Statistics'}
-        </h4>
+        <div className="flex items-center justify-between mb-4">
+          <h4 className="text-lg font-bold text-gray-900">
+            {locale === 'ar' ? 'الإحصائيات' : 'Statistics'}
+          </h4>
+          <motion.button
+            whileHover={{ scale: 1.05 }}
+            whileTap={{ scale: 0.95 }}
+            onClick={addStat}
+            className="px-4 py-2 bg-primary-600 text-white rounded-lg font-semibold hover:bg-primary-700 transition-colors flex items-center space-x-2 rtl:space-x-reverse"
+          >
+            <span>+</span>
+            <span>{locale === 'ar' ? 'إضافة إحصائية' : 'Add Statistic'}</span>
+          </motion.button>
+        </div>
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           {config.stats.map((stat) => (
-            <div key={stat.id} className="bg-gray-50 rounded-lg p-4">
+            <div key={stat.id} className="bg-gray-50 rounded-lg p-4 relative">
+              <button
+                onClick={() => deleteStat(stat.id)}
+                className="absolute top-2 right-2 p-2 text-red-600 hover:bg-red-50 rounded-lg transition-colors"
+                title={locale === 'ar' ? 'حذف' : 'Delete'}
+              >
+                <svg
+                  className="w-5 h-5"
+                  fill="none"
+                  stroke="currentColor"
+                  viewBox="0 0 24 24"
+                >
+                  <path
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    strokeWidth={2}
+                    d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"
+                  />
+                </svg>
+              </button>
               <div className="grid grid-cols-2 gap-3">
                 <div>
                   <label className="block text-sm font-semibold text-gray-700 mb-1">

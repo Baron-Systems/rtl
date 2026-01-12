@@ -145,7 +145,7 @@ interface ConfigState {
   resetConfig: () => void;
 }
 
-const defaultConfig: SiteConfig = {
+export const defaultConfig: SiteConfig = {
   logo: '/logo.svg',
   siteName: 'BARON ERP',
   tagline: {

@@ -16,10 +16,9 @@ export function useDocumentTitle() {
   useEffect(() => {
     // Subscribe to store changes for real-time updates
     const unsubscribe = useConfigStore.subscribe(
-      (state) => state.config,
-      (newConfig) => {
-        if (typeof document !== 'undefined' && newConfig) {
-          const title = `${newConfig.siteName} - ${newConfig.tagline.en}`;
+      (state) => {
+        if (typeof document !== 'undefined' && state.config) {
+          const title = `${state.config.siteName} - ${state.config.tagline.en}`;
           document.title = title;
         }
       }

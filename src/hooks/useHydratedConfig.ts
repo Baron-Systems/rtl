@@ -1,37 +1,41 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { useConfigStore } from '@/store/configStore';
+import { useConfigStore, defaultConfig } from '@/store/configStore';
 import type { SiteConfig } from '@/store/configStore';
 
-const defaultConfig: SiteConfig = {
-  logo: '/logo.svg',
-  siteName: 'BARON ERP',
-  tagline: {
-    en: 'Integrated Business Management System',
-    ar: 'نظام متكامل لإدارة الأعمال',
-  },
-  primaryColor: '#2563eb',
-  secondaryColor: '#16a34a',
-  accentColor: '#f59e0b',
-  backgroundColor: '#ffffff',
-  textColor: '#1f2937',
-  fontFamily: 'Inter, system-ui, sans-serif',
-  headingFont: 'Inter, system-ui, sans-serif',
-  fontSize: {
-    base: '16px',
-    heading: '36px',
-  },
-  email: '[email protected]',
-  phone: '+20 123 456 7890',
-  address: {
-    en: 'Cairo, Egypt',
-    ar: 'القاهرة، مصر',
-  },
-  social: {},
-  features: [],
-  modules: [],
-  stats: [],
+// Helper to deep merge config with defaults
+const deepMergeConfig = (loaded: Partial<SiteConfig>): SiteConfig => {
+  const merged = { ...defaultConfig, ...loaded };
+  
+  // Deep merge nested objects
+  if (loaded.sectionLabels) {
+    merged.sectionLabels = { ...defaultConfig.sectionLabels, ...loaded.sectionLabels };
+  }
+  
+  if (loaded.sectionVisibility) {
+    merged.sectionVisibility = { ...defaultConfig.sectionVisibility, ...loaded.sectionVisibility };
+  }
+  
+  // Use loaded arrays if they exist (even if empty - user may have cleared them)
+  // Otherwise keep defaults
+  if (loaded.features !== undefined) {
+    merged.features = loaded.features;
+  }
+  if (loaded.modules !== undefined) {
+    merged.modules = loaded.modules;
+  }
+  if (loaded.stats !== undefined) {
+    merged.stats = loaded.stats;
+  }
+  if (loaded.blogPosts !== undefined) {
+    merged.blogPosts = loaded.blogPosts;
+  }
+  if (loaded.galleryItems !== undefined) {
+    merged.galleryItems = loaded.galleryItems;
+  }
+  
+  return merged;
 };
 
 // Load config synchronously on client (outside component to avoid re-runs)
@@ -43,14 +47,15 @@ const loadConfigFromStorage = (): SiteConfig => {
     if (stored) {
       const parsed = JSON.parse(stored);
       if (parsed.state?.config) {
-        // Merge with defaultConfig to ensure new properties (like sectionLabels) are included
-        return { ...defaultConfig, ...parsed.state.config };
+        // Deep merge with defaultConfig to ensure all properties are included
+        return deepMergeConfig(parsed.state.config);
       }
     }
   } catch (e) {
     console.error('Failed to load config from localStorage:', e);
   }
   
+  // Return full default config if no localStorage data
   return defaultConfig;
 };
 
@@ -65,21 +70,7 @@ export function useHydratedConfig() {
     
     // Load from localStorage after mount (prevents hydration mismatch)
     const loadedConfig = loadConfigFromStorage();
-    // Ensure sectionLabels exists (for backward compatibility)
-    if (!loadedConfig.sectionLabels) {
-      loadedConfig.sectionLabels = defaultConfig.sectionLabels;
-    } else {
-      // Deep merge sectionLabels to ensure all properties exist
-      loadedConfig.sectionLabels = { ...defaultConfig.sectionLabels, ...loadedConfig.sectionLabels };
-    }
-    // Ensure galleryItems exists
-    if (!loadedConfig.galleryItems) {
-      loadedConfig.galleryItems = [];
-    }
-    // Ensure sectionVisibility exists
-    if (!loadedConfig.sectionVisibility) {
-      loadedConfig.sectionVisibility = defaultConfig.sectionVisibility;
-    }
+    // Update store with loaded config (or full default if no localStorage)
     useConfigStore.setState({ config: loadedConfig });
     setConfig(loadedConfig);
     setIsHydrated(true);
@@ -93,9 +84,8 @@ export function useHydratedConfig() {
     setConfig(storeConfig);
     
     const unsubscribe = useConfigStore.subscribe(
-      (state) => state.config,
-      (newConfig) => {
-        setConfig(newConfig);
+      (state) => {
+        setConfig(state.config);
       }
     );
     
