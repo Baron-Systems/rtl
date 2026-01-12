@@ -1,0 +1,11 @@
+<!DOCTYPE html>
+<html>
+<head><title>Test</title></head>
+<body>
+<h1>Open Console (F12) and check localStorage</h1>
+<script>
+const stored = localStorage.getItem('site-config-storage');
+console.log('Stored config:', stored ? JSON.parse(stored) : 'none');
+</script>
+</body>
+</html>
