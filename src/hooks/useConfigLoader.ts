@@ -5,19 +5,13 @@ import { useConfigStore } from '@/store/configStore';
 
 export function useConfigLoader() {
   useEffect(() => {
-    // Load config from localStorage immediately on client mount
+    // Load config from JSON file on client mount
     if (typeof window !== 'undefined') {
-      const stored = localStorage.getItem('site-config-storage');
-      if (stored) {
-        try {
-          const parsed = JSON.parse(stored);
-          if (parsed.state?.config) {
-            // Update the store with saved config - this will trigger all subscribers
-            useConfigStore.setState({ config: parsed.state.config });
-          }
-        } catch (e) {
-          console.error('Failed to load config from localStorage:', e);
-        }
+      const loadFromFile = useConfigStore.getState().loadConfigFromFile;
+      if (loadFromFile) {
+        loadFromFile().catch((error) => {
+          console.error('Failed to load config from file:', error);
+        });
       }
     }
   }, []);

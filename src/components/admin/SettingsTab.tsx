@@ -3,7 +3,7 @@
 import { useConfigStore } from '@/store/configStore';
 
 export default function SettingsTab({ locale }: { locale: string }) {
-  const { config, updateConfig } = useConfigStore();
+  const { config, updateConfig, exportConfig } = useConfigStore();
 
   return (
     <div className="space-y-8">
@@ -932,6 +932,34 @@ export default function SettingsTab({ locale }: { locale: string }) {
             </div>
           ))}
         </div>
+      </div>
+
+      {/* Export Config Section */}
+      <div className="mt-8 p-6 bg-blue-50 border border-blue-200 rounded-lg">
+        <h3 className="text-xl font-bold text-gray-900 mb-4">
+          {locale === 'ar' ? 'تصدير الإعدادات' : 'Export Configuration'}
+        </h3>
+        <p className="text-sm text-gray-600 mb-4">
+          {locale === 'ar' 
+            ? 'قم بتنزيل ملف JSON الحالي للإعدادات. يمكنك بعد ذلك استبدال ملف public/config.json بهذا الملف وإعادة النشر.'
+            : 'Download the current configuration as a JSON file. You can then replace public/config.json with this file and redeploy.'}
+        </p>
+        <button
+          onClick={() => {
+            if (exportConfig) {
+              exportConfig();
+            }
+          }}
+          className="px-6 py-3 bg-blue-600 text-white rounded-lg font-semibold hover:bg-blue-700 transition-colors flex items-center space-x-2 rtl:space-x-reverse"
+        >
+          <span>📥</span>
+          <span>{locale === 'ar' ? 'تصدير الإعدادات كـ JSON' : 'Export Config as JSON'}</span>
+        </button>
+        <p className="text-xs text-gray-500 mt-3">
+          {locale === 'ar' 
+            ? 'ملاحظة: بعد التصدير، استبدل ملف public/config.json بالملف المُصدّر وأعد البناء والنشر.'
+            : 'Note: After exporting, replace public/config.json with the exported file and rebuild/redeploy.'}
+        </p>
       </div>
     </div>
   );

@@ -16,7 +16,7 @@ export default function LocaleLayout({
 }) {
   const isRTL = params.locale === 'ar';
   
-  // Load config from localStorage
+  // Load config from JSON file
   useConfigLoader();
   
   // Sync theme with CSS variables

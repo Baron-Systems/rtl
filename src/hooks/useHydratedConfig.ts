@@ -38,26 +38,7 @@ const deepMergeConfig = (loaded: Partial<SiteConfig>): SiteConfig => {
   return merged;
 };
 
-// Load config synchronously on client (outside component to avoid re-runs)
-const loadConfigFromStorage = (): SiteConfig => {
-  if (typeof window === 'undefined') return defaultConfig;
-  
-  try {
-    const stored = localStorage.getItem('site-config-storage');
-    if (stored) {
-      const parsed = JSON.parse(stored);
-      if (parsed.state?.config) {
-        // Deep merge with defaultConfig to ensure all properties are included
-        return deepMergeConfig(parsed.state.config);
-      }
-    }
-  } catch (e) {
-    console.error('Failed to load config from localStorage:', e);
-  }
-  
-  // Return full default config if no localStorage data
-  return defaultConfig;
-};
+// Config is only loaded from JSON file, no localStorage
 
 export function useHydratedConfig() {
   // Always start with default to match server render
@@ -68,12 +49,29 @@ export function useHydratedConfig() {
   useEffect(() => {
     if (typeof window === 'undefined') return;
     
-    // Load from localStorage after mount (prevents hydration mismatch)
-    const loadedConfig = loadConfigFromStorage();
-    // Update store with loaded config (or full default if no localStorage)
-    useConfigStore.setState({ config: loadedConfig });
-    setConfig(loadedConfig);
-    setIsHydrated(true);
+    // Load config from JSON file only
+    const loadConfig = async () => {
+      try {
+        const loadFromFile = useConfigStore.getState().loadConfigFromFile;
+        if (loadFromFile) {
+          const fileConfig = await loadFromFile();
+          if (fileConfig) {
+            setConfig(fileConfig);
+            setIsHydrated(true);
+            return;
+          }
+        }
+      } catch (error) {
+        console.warn('Failed to load from file:', error);
+      }
+      
+      // Fallback to default config if file loading fails
+      useConfigStore.setState({ config: defaultConfig });
+      setConfig(defaultConfig);
+      setIsHydrated(true);
+    };
+    
+    loadConfig();
   }, []);
 
   // Subscribe to store changes for real-time updates

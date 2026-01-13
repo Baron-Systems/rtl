@@ -12,12 +12,13 @@ import SettingsTab from '@/components/admin/SettingsTab';
 import PreviewTab from '@/components/admin/PreviewTab';
 
 export default function AdminPageClient({ params }: { params: { locale: string } }) {
-  const { config, updateConfig, resetConfig } = useConfigStore();
+  const { config, updateConfig, resetConfig, exportConfig, copyConfig } = useConfigStore();
   const t = translations[params.locale as keyof typeof translations];
   const [isAuthenticated, setIsAuthenticated] = useState(false);
   const [isChecking, setIsChecking] = useState(true);
   const [activeTab, setActiveTab] = useState('branding');
   const [showSaveNotification, setShowSaveNotification] = useState(false);
+  const [showCopyNotification, setShowCopyNotification] = useState(false);
 
   useEffect(() => {
     // Check if user is authenticated
@@ -62,9 +63,23 @@ export default function AdminPageClient({ params }: { params: { locale: string }
     { id: 'preview', label: t.preview, icon: '👁️' },
   ];
 
-  const handleSave = () => {
+  const handleSave = async () => {
+    // Export config as JSON file automatically
+    if (exportConfig) {
+      exportConfig();
+    }
+    
+    // Also copy to clipboard for easy pasting
+    if (copyConfig) {
+      const copied = await copyConfig();
+      if (copied) {
+        setShowCopyNotification(true);
+        setTimeout(() => setShowCopyNotification(false), 3000);
+      }
+    }
+    
     setShowSaveNotification(true);
-    setTimeout(() => setShowSaveNotification(false), 3000);
+    setTimeout(() => setShowSaveNotification(false), 8000);
   };
 
   const handleReset = () => {
@@ -116,9 +131,13 @@ export default function AdminPageClient({ params }: { params: { locale: string }
                 whileHover={{ scale: 1.05 }}
                 whileTap={{ scale: 0.95 }}
                 onClick={handleSave}
-                className="px-6 py-3 bg-primary-600 text-white rounded-lg font-semibold hover:bg-primary-700 transition-colors shadow-lg"
+                className="px-6 py-3 bg-primary-600 text-white rounded-lg font-semibold hover:bg-primary-700 transition-colors shadow-lg flex items-center space-x-2 rtl:space-x-reverse"
+                title={params.locale === 'ar' 
+                  ? 'سيتم تنزيل ملف JSON تلقائياً' 
+                  : 'JSON file will be downloaded automatically'}
               >
-                {t.save}
+                <span>💾</span>
+                <span>{params.locale === 'ar' ? 'حفظ وتصدير JSON' : 'Save & Export JSON'}</span>
               </motion.button>
             </div>
           </div>
@@ -172,12 +191,57 @@ export default function AdminPageClient({ params }: { params: { locale: string }
               initial={{ opacity: 0, y: 50 }}
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: 50 }}
-              className="fixed bottom-8 right-8 bg-green-500 text-white px-6 py-4 rounded-lg shadow-xl flex items-center space-x-3"
+              className="fixed bottom-8 right-8 bg-green-500 text-white px-6 py-4 rounded-lg shadow-xl max-w-md z-50"
             >
-              <span className="text-2xl">✅</span>
-              <span className="font-semibold">
-                {params.locale === 'ar' ? 'تم الحفظ بنجاح!' : 'Saved successfully!'}
-              </span>
+              <div className="flex items-start space-x-3 rtl:space-x-reverse">
+                <span className="text-2xl">✅</span>
+                <div className="flex flex-col space-y-2">
+                  <span className="font-semibold text-lg">
+                    {params.locale === 'ar' ? 'تم الحفظ بنجاح!' : 'Saved successfully!'}
+                  </span>
+                  <div className="text-sm opacity-95 space-y-1">
+                    <p>
+                      {params.locale === 'ar' 
+                        ? '📥 تم تنزيل ملف config.json'
+                        : '📥 config.json file downloaded'}
+                    </p>
+                    {showCopyNotification && (
+                      <p className="bg-green-600 px-2 py-1 rounded">
+                        {params.locale === 'ar' 
+                          ? '📋 تم نسخ JSON إلى الحافظة'
+                          : '📋 JSON copied to clipboard'}
+                      </p>
+                    )}
+                    <p className="font-semibold mt-2">
+                      {params.locale === 'ar' 
+                        ? 'الخطوات التالية:'
+                        : 'Next steps:'}
+                    </p>
+                    <ol className="list-decimal list-inside space-y-1 text-xs">
+                      <li>
+                        {params.locale === 'ar' 
+                          ? 'افتح ملف config.json المُنزّل'
+                          : 'Open the downloaded config.json file'}
+                      </li>
+                      <li>
+                        {params.locale === 'ar' 
+                          ? 'انسخ المحتوى والصقه في public/config.json'
+                          : 'Copy content and paste it in public/config.json'}
+                      </li>
+                      <li>
+                        {params.locale === 'ar' 
+                          ? 'شغّل: npm run build:static'
+                          : 'Run: npm run build:static'}
+                      </li>
+                      <li>
+                        {params.locale === 'ar' 
+                          ? 'ارفع مجلد out الجديد'
+                          : 'Upload the new out folder'}
+                      </li>
+                    </ol>
+                  </div>
+                </div>
+              </div>
             </motion.div>
           )}
         </AnimatePresence>

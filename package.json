@@ -7,7 +7,11 @@
     "build": "next build",
     "build:static": "NEXT_EXPORT=true next build",
     "start": "next start",
-    "lint": "next lint"
+    "lint": "next lint",
+    "deploy": "npm run build:static",
+    "deploy:wrangler": "npm run build:static && wrangler pages deploy out",
+    "deploy:script": "./deploy.sh",
+    "predeploy": "npm run build:static"
   },
   "dependencies": {
     "framer-motion": "^10.16.16",

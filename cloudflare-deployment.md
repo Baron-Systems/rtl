@@ -93,13 +93,11 @@ Use the same Cloudflare Pages deployment steps as Option 1.
 
 ## Important Notes
 
-### localStorage Limitation
-- **Important**: Cloudflare Pages serves static files, so `localStorage` will work per-user in their browser
-- Each visitor will have their own configuration stored locally
-- If you need shared configuration, consider:
-  - Using Cloudflare Workers for API endpoints
-  - Using Cloudflare KV for shared storage
-  - Using a database service
+### Configuration Storage
+- **Default Config**: Loaded from `/config.json` (static file in `public` folder)
+- **User Customizations**: Stored in browser's `localStorage` (per-device)
+- **Fully Static**: No backend or server-side storage required
+- Works perfectly for static hosting platforms
 
 ### Middleware Consideration
 - Static export doesn't support Next.js middleware

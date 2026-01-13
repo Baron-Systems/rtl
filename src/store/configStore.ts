@@ -1,4 +1,5 @@
 import { create } from 'zustand';
+import { fetchConfig, exportConfigAsJSON, copyConfigToClipboard } from '@/lib/configApi';
 
 export interface SiteConfig {
   // Branding
@@ -143,6 +144,9 @@ interface ConfigState {
   config: SiteConfig;
   updateConfig: (updates: Partial<SiteConfig>) => void;
   resetConfig: () => void;
+  loadConfigFromFile?: () => Promise<SiteConfig | null>;
+  exportConfig?: () => void;
+  copyConfig?: () => Promise<boolean>;
 }
 
 export const defaultConfig: SiteConfig = {
@@ -429,35 +433,44 @@ const ensureConfigComplete = (config: Partial<SiteConfig>): SiteConfig => {
 
 export const useConfigStore = create<ConfigState>()((set, get) => ({
   config: defaultConfig,
-  updateConfig: (updates) => {
+  updateConfig: async (updates) => {
     set((state) => {
       const newConfig = ensureConfigComplete({ ...state.config, ...updates });
-      // Save to localStorage immediately
-      if (typeof window !== 'undefined') {
-        try {
-          localStorage.setItem(
-            'site-config-storage',
-            JSON.stringify({ state: { config: newConfig } })
-          );
-        } catch (e) {
-          console.error('Failed to save config to localStorage:', e);
-        }
-      }
+      // Config is only stored in memory - use exportConfig() to download JSON
       return { config: newConfig };
     });
   },
-  resetConfig: () => {
+  resetConfig: async () => {
     set({ config: defaultConfig });
-    if (typeof window !== 'undefined') {
-      try {
-        localStorage.setItem(
-          'site-config-storage',
-          JSON.stringify({ state: { config: defaultConfig } })
-        );
-      } catch (e) {
-        console.error('Failed to save config to localStorage:', e);
+  },
+  // Load config from static JSON file only
+  loadConfigFromFile: async () => {
+    if (typeof window === 'undefined') return null;
+    
+    try {
+      const fileConfig = await fetchConfig();
+      if (fileConfig) {
+        const mergedConfig = ensureConfigComplete(fileConfig);
+        set({ config: mergedConfig });
+        return mergedConfig;
       }
+    } catch (error) {
+      console.warn('Failed to load config from file:', error);
     }
+    
+    return null;
+  },
+  // Export current config as JSON file for download
+  exportConfig: () => {
+    if (typeof window === 'undefined') return;
+    const currentConfig = get().config;
+    exportConfigAsJSON(currentConfig);
+  },
+  // Copy config JSON to clipboard
+  copyConfig: async () => {
+    if (typeof window === 'undefined') return false;
+    const currentConfig = get().config;
+    return await copyConfigToClipboard(currentConfig);
   },
 }));
 
